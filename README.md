@@ -27,11 +27,11 @@ Planned for Phase 6. Work starts by importing Debian's source with `dgit clone b
 
 ## Contributing
 
-Contributions are welcome. Please read the [contributing guide](https://github.com/cannux/cannux/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/cannux/cannux/security/policy) in the main repository. All commits must be signed.
+Contributions are welcome. Please read the [contributing guide](https://github.com/cannux/.github/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/cannux/.github/blob/main/SECURITY.md) and follow the [code of conduct](https://github.com/cannux/.github/blob/main/CODE_OF_CONDUCT.md). All commits must be signed.
 
 ## Licence
 
-Same terms as Debian's `base-files` package, as set out in [`debian/copyright`](debian/copyright). Cannux changes are released under those same terms.
+Same terms as Debian's `base-files` package, as set out in its `debian/copyright` file (added when the Debian source is imported). Cannux changes are released under those same terms.
 
 ---
 
@@ -56,11 +56,11 @@ Prévu à la phase 6. Le travail commence par l'importation de la source Debian 
 
 #### Contribuer
 
-Les contributions sont les bienvenues. Veuillez lire le [guide de contribution](https://github.com/cannux/cannux/blob/main/CONTRIBUTING.md) et la [politique de sécurité](https://github.com/cannux/cannux/security/policy) du dépôt principal. Toutes les validations (commits) doivent être signées.
+Les contributions sont les bienvenues. Veuillez lire le [guide de contribution](https://github.com/cannux/.github/blob/main/CONTRIBUTING.md) et la [politique de sécurité](https://github.com/cannux/.github/blob/main/SECURITY.md) et respecter le [code de conduite](https://github.com/cannux/.github/blob/main/CODE_OF_CONDUCT.md). Toutes les validations (commits) doivent être signées.
 
 #### Licence
 
-Mêmes conditions que le paquet `base-files` de Debian, telles qu'énoncées dans [`debian/copyright`](debian/copyright). Les modifications de Cannux sont publiées selon ces mêmes conditions.
+Mêmes conditions que le paquet `base-files` de Debian, telles qu'énoncées dans son fichier `debian/copyright` (ajouté lors de l'importation de la source Debian). Les modifications de Cannux sont publiées selon ces mêmes conditions.
 
 </details>
 
