@@ -58,6 +58,14 @@ if [ ! -e "$DPKG_ROOT/etc/dpkg/origins/default" ]; then
   fi
 fi
 
+# Cannux: a system that started from Debian's base-files (debootstrap, or an upgrade
+# from Debian) has its dpkg vendor set to Debian. Switch it to Cannux, but only when
+# it still points at Debian, so an administrator's own choice is kept.
+if [ "$(readlink "$DPKG_ROOT/etc/dpkg/origins/default" 2>/dev/null)" = "debian" ] && \
+   [ -e "$DPKG_ROOT/etc/dpkg/origins/#VENDORFILE#" ]; then
+  ln -sf #VENDORFILE# "$DPKG_ROOT/etc/dpkg/origins/default"
+fi
+
 if [ "$1" = "configure" ] && [ "$2" = "" ]; then
   install_from_default dot.profile   /root/.profile
   install_from_default dot.bashrc    /root/.bashrc
@@ -103,6 +111,9 @@ fi
 if [ "$1" = "configure" ] && [ "$2" != "" ]; then
   update_to_current_default profile       /etc/profile
   update_to_current_default dot.profile   /root/.profile
+  # Cannux: replace Debian's /etc/motd with Cannux's, unless it was edited.
+  # share/motd.md5sums lists the unedited versions that may be replaced.
+  update_to_current_default motd          /etc/motd
   if dpkg --compare-versions "$2" lt-nl "7.7"; then
     install_directory mnt 755 root
   fi

@@ -1,11 +1,12 @@
 Source: base-files
 Section: admin
 Priority: required
-Maintainer: Santiago Vila <sanvila@debian.org>
+Maintainer: Cannux maintainers <maintainers@cannux.ca>
+XSBC-Original-Maintainer: Santiago Vila <sanvila@debian.org>
 Standards-Version: 4.7.2
 Build-Depends: debhelper-compat (= 13), debhelper (>= 13.10~)
-Vcs-Git: https://salsa.debian.org/sanvila/base-files.git
-Vcs-Browser: https://salsa.debian.org/sanvila/base-files
+Vcs-Git: https://github.com/cannux/cannux-base-files.git
+Vcs-Browser: https://github.com/cannux/cannux-base-files
 Rules-Requires-Root: no
 
 Package: base-files
@@ -18,8 +19,10 @@ Priority: required
 Replaces: base, miscutils, dpkg (<= 1.15.0)
 Breaks: debian-security-support (<< 2019.04.25), initscripts (<< 2.88dsf-13.3), sendfile (<< 2.1b.20080616-5.2~)
 Multi-Arch: foreign
-Description: Debian base system miscellaneous files
- This package contains the basic filesystem hierarchy of a Debian system, and
+Description: Cannux base system miscellaneous files
+ This package contains the basic filesystem hierarchy of a Cannux system, and
  several important miscellaneous files, such as /etc/debian_version,
  /etc/host.conf, /etc/issue, /etc/motd, /etc/profile, and others,
  and the text of several common licenses in use on Debian systems.
+ .
+ Cannux's version identifies the system as Cannux, a Debian derivative.

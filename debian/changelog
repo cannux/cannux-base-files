@@ -1,3 +1,17 @@
+base-files (13.8+deb13u8cannux1) juniper; urgency=medium
+
+  * Cannux: rebuild Debian's base-files 13.8+deb13u8 as a Debian derivative.
+  * Identify the system as Cannux 0.1 (juniper) in os-release, issue and
+    issue.net, with ID_LIKE=debian, DEBIAN_CODENAME and DEBIAN_VERSION_FULL.
+    /etc/debian_version is unchanged.
+  * Add the Cannux dpkg origin (Parent: Debian) and make it the default
+    vendor, switching systems that started from Debian's base-files.
+  * Say Cannux in /etc/motd, replacing Debian's unedited text on upgrade.
+  * Set Maintainer to the Cannux maintainers, keeping Debian's maintainer
+    in XSBC-Original-Maintainer, and point Vcs-* to the Cannux repository.
+
+ -- Cannux maintainers <maintainers@cannux.ca>  Sat, 19 Dec 2026 13:30:00 -0500
+
 base-files (13.8+deb13u8) trixie; urgency=medium
 
   * Update debian_version and os-release for Debian 13.8 point release.
