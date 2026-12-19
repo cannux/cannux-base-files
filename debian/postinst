@@ -58,6 +58,14 @@ if [ ! -e "$DPKG_ROOT/etc/dpkg/origins/default" ]; then
   fi
 fi
 
+# Cannux: a system that started from Debian's base-files (debootstrap, or an upgrade
+# from Debian) has its dpkg vendor set to Debian. Switch it to Cannux, but only when
+# it still points at Debian, so an administrator's own choice is kept.
+if [ "$(readlink "$DPKG_ROOT/etc/dpkg/origins/default" 2>/dev/null)" = "debian" ] && \
+   [ -e "$DPKG_ROOT/etc/dpkg/origins/#VENDORFILE#" ]; then
+  ln -sf #VENDORFILE# "$DPKG_ROOT/etc/dpkg/origins/default"
+fi
+
 if [ "$1" = "configure" ] && [ "$2" = "" ]; then
   install_from_default dot.profile   /root/.profile
   install_from_default dot.bashrc    /root/.bashrc
