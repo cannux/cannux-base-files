@@ -1,0 +1,80 @@
+# Builds the base-files package on every push and pull request, checks it with lintian, and keeps
+# the .deb as an artifact. cannux-live downloads that artifact to put Cannux's identity in test images.
+#
+# These packages are unsigned test builds. Signed packages for the Cannux archive are built on
+# Cannux infrastructure, never on GitHub-hosted runners.
+name: Build package
+
+on:
+  push:
+    branches: [main, "debian/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      # Git first: without it, checkout downloads a plain archive with no history.
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential devscripts equivs lintian git ca-certificates
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check for Debian source
+        id: source
+        run: |
+          if [ -f debian/changelog ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Package: $(dpkg-parsechangelog -S Source) $(dpkg-parsechangelog -S Version)"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No Debian source yet: run the Import Debian source workflow first. Nothing to build."
+          fi
+
+      - name: Install build dependencies
+        if: steps.source.outputs.present == 'true'
+        run: mk-build-deps --install --remove --tool "apt-get -y --no-install-recommends" debian/control
+
+      - name: Build
+        if: steps.source.outputs.present == 'true'
+        run: |
+          # Same timestamp for the same commit, so builds are reproducible.
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          export SOURCE_DATE_EPOCH
+          dpkg-buildpackage -us -uc -b
+          mkdir -p dist
+          mv ../*.deb ../*.buildinfo ../*.changes dist/
+          ls -l dist
+          for deb in dist/*.deb; do echo "== $deb"; dpkg-deb --info "$deb"; done
+
+      - name: Lintian
+        if: steps.source.outputs.present == 'true'
+        # Report Debian policy issues without failing the build yet; tighten once the
+        # Cannux changes are in and the remaining warnings are understood.
+        run: lintian --info --display-info dist/*.changes || true
+
+      - name: Show the identity files
+        if: steps.source.outputs.present == 'true'
+        run: |
+          mkdir -p /tmp/pkg
+          for deb in dist/*.deb; do dpkg-deb -x "$deb" /tmp/pkg; done
+          for f in usr/lib/os-release etc/issue etc/issue.net etc/debian_version etc/dpkg/origins/default; do
+            if [ -e "/tmp/pkg/$f" ]; then echo "== /$f"; cat "/tmp/pkg/$f"; fi
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.source.outputs.present == 'true'
+        with:
+          name: base-files-deb
+          path: dist/
+          retention-days: 30

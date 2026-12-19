@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: not started.** This repository is part of the [Cannux launch plan](https://github.com/cannux/cannux). Nothing here is ready to use yet.
+> **Status: in progress.** The import and build workflows are in place. The Cannux identity changes come next.
 
 ## What it is
 
@@ -21,9 +21,20 @@ A rebuild of Debian's `base-files` package that identifies the system as Cannux,
 
 Changes are kept as small as possible and tracked against Debian's version, so every difference is easy to review.
 
-## Using it
+## How it works
 
-Planned for Phase 6. Work starts by importing Debian's source with `dgit clone base-files trixie`, which brings in its `debian/copyright`. The package is then built with `git-buildpackage` and `sbuild`.
+Two branches keep Debian's work and Cannux's changes apart:
+
+| Branch | Holds |
+| --- | --- |
+| `debian/trixie` | Debian's `base-files` source **exactly as released**, one commit per Debian version |
+| `main` | Debian's source plus the Cannux changes, each in its own reviewable commit |
+
+**Importing a Debian release.** Run **Actions → Import Debian source → Run workflow**. It downloads the source from Debian's archive and verifies it twice: apt checks it against Debian's signed Release file, and `dscverify` checks the uploader's signature. It then commits the source to `debian/trixie`, recording the checksums and signature in the commit message, and opens a pull request into `main`. Merge it with a **merge commit**, so git carries the Cannux changes over to the new Debian version.
+
+**Building.** The **Build package** workflow builds the `.deb` on every push, checks it with `lintian`, and keeps it as an artifact for 30 days. `cannux-live` uses that artifact for test images. These are unsigned test builds: packages for the Cannux archive are signed on Cannux infrastructure, never on GitHub.
+
+To see exactly what Cannux changes, compare the two branches: `git diff debian/trixie main`.
 
 ## Contributing
 
@@ -42,7 +53,7 @@ Same terms as Debian's `base-files` package, as set out in its `debian/copyright
 
 **cannux-base-files** : Le paquet base-files de Debian recompilé avec l'identité de Cannux : os-release, issue et informations de version.
 
-> **État : pas encore commencé.** Ce dépôt fait partie du [plan de lancement de Cannux](https://github.com/cannux/cannux). Rien n'est encore prêt à utiliser.
+> **État : en cours.** Les flux d'importation et de compilation sont en place. Les changements d'identité de Cannux viennent ensuite.
 
 #### Description
 
@@ -50,9 +61,15 @@ Une recompilation du paquet `base-files` de Debian qui identifie le système com
 
 Les modifications sont réduites au minimum et suivies par rapport à la version de Debian, afin que chaque différence soit facile à examiner.
 
-#### Utilisation
+#### Fonctionnement
 
-Prévu à la phase 6. Le travail commence par l'importation de la source Debian avec `dgit clone base-files trixie`, qui apporte son fichier `debian/copyright`. Le paquet est ensuite compilé avec `git-buildpackage` et `sbuild`.
+Deux branches séparent le travail de Debian et les changements de Cannux : `debian/trixie` contient la source `base-files` de Debian **telle que publiée**, et `main` contient cette source plus les changements de Cannux, chacun dans sa propre validation.
+
+**Importer une version de Debian :** lancez **Actions → Import Debian source → Run workflow**. Le flux télécharge la source depuis l'archive de Debian et la vérifie deux fois (fichier Release signé de Debian, puis signature de l'expéditeur avec `dscverify`), la valide dans `debian/trixie` et ouvre une demande de tirage vers `main`. Fusionnez-la avec une **validation de fusion** (merge commit).
+
+**Compilation :** le flux **Build package** compile le `.deb` à chaque envoi, le vérifie avec `lintian` et le conserve 30 jours comme artefact. Ce sont des paquets de test non signés.
+
+Pour voir exactement ce que Cannux change : `git diff debian/trixie main`.
 
 #### Contribuer
 

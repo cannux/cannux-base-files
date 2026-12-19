@@ -1,0 +1,103 @@
+# Imports Debian's base-files source into the debian/trixie branch and opens a pull request to main.
+#
+# Run it by hand (Actions → Import Debian source → Run workflow) when Debian releases a new
+# base-files, usually with each Debian point release. The source is downloaded from Debian's archive,
+# checked twice (apt checks it against Debian's signed Release file, and dscverify checks the
+# maintainer's signature on the .dsc), then committed through GitHub's API so the commit is
+# signed by GitHub. A maintainer reviews the pull request and merges it into main.
+#
+# Requires: Settings → Actions → General → "Allow GitHub Actions to create and approve pull
+# requests" (in the organization and in this repository).
+name: Import Debian source
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "base-files version to import (leave empty for the current trixie version)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: import-debian
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 20
+    env:
+      PACKAGE: base-files
+      SUITE: trixie
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git python3 dpkg-dev devscripts debian-keyring gpgv
+          # The container only lists binary packages; add Debian's source packages.
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download and verify the Debian source
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/src" && cd "$RUNNER_TEMP/src"
+          # apt checks every file against the archive's signed Release file before saving it.
+          apt-get source --download-only "${PACKAGE}${VERSION:+=$VERSION}"
+          dsc=$(ls ./*.dsc)
+          # Second, independent check: the uploader's signature on the .dsc, against Debian's keyrings.
+          if ! dscverify "$dsc" > dscverify.txt 2>&1; then cat dscverify.txt; exit 1; fi
+          cat dscverify.txt
+          dpkg-source -x "$dsc" unpacked
+          version=$(dpkg-parsechangelog -l unpacked/debian/changelog -S Version)
+          {
+            echo "VERSION=$version"
+            echo "DSC=$dsc"
+          } >> "$GITHUB_ENV"
+          {
+            echo "Import ${PACKAGE} ${version} from Debian ${SUITE}"
+            echo
+            echo "Debian's source, unchanged, from deb.debian.org (${SUITE}, main)."
+            echo
+            echo "Source package: $(basename "$dsc")"
+            echo "SHA-256 of the .dsc: $(sha256sum "$dsc" | cut -d' ' -f1)"
+            for f in ./*.tar.*; do echo "SHA-256 of $(basename "$f"): $(sha256sum "$f" | cut -d' ' -f1)"; done
+            echo
+            echo "Checked by apt against Debian's signed Release file, and by dscverify:"
+            sed 's/^/    /' dscverify.txt
+            echo
+            echo "Imported by workflow run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > "$RUNNER_TEMP/message.txt"
+          cat "$RUNNER_TEMP/message.txt"
+
+      - name: Write the pull request description
+        run: |
+          {
+            cat "$RUNNER_TEMP/message.txt"
+            echo
+            echo "---"
+            echo
+            echo "**For the reviewer:** the \`debian/${SUITE}\` branch holds Debian's files exactly as released."
+            echo "Merge with a **merge commit** (not squash), so the next import merges cleanly."
+            echo "Check that the Cannux changes on main still apply, and that the Build package check passes."
+            echo
+            echo "GitHub doesn't start checks on pull requests opened by a workflow. To run them,"
+            echo "**close and reopen** this pull request."
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      - name: Commit to debian/${{ env.SUITE }} and open a pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
+        run: python3 scripts/import_debian.py "$RUNNER_TEMP/src/unpacked" "$RUNNER_TEMP/message.txt"
