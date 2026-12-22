@@ -30,7 +30,7 @@ Two branches keep Debian's work and Cannux's changes apart:
 | `debian/trixie` | Debian's `base-files` source **exactly as released**, one commit per Debian version |
 | `main` | Debian's source plus the Cannux changes, each in its own reviewable commit |
 
-**Importing a Debian release.** Run **Actions → Import Debian source → Run workflow**. It downloads the source from Debian's archive and verifies it twice: apt checks it against Debian's signed Release file, and `dscverify` checks the uploader's signature. It then commits the source to `debian/trixie`, recording the checksums and signature in the commit message, and opens a pull request into `main`. Merge it with a **merge commit**, so git carries the Cannux changes over to the new Debian version.
+**Importing a Debian release.** Every Monday, the **Import Debian source** workflow checks whether Debian has published a newer `base-files` for trixie, and imports it when it has. It can also be run by hand from **Actions → Import Debian source → Run workflow**. It downloads the source from Debian's archive and verifies it twice: apt checks it against Debian's signed Release file, and `dscverify` checks the uploader's signature. It then commits the source to `debian/trixie`, recording the checksums and signature in the commit message, and opens a pull request into `main`. Merge it with a **merge commit**, so git carries the Cannux changes over to the new Debian version. The pull request lists what to do around the merge: resolving a conflict in `etc/os-release` if there is one, adding a `debian/changelog` entry such as `13.8+deb13u9cannux1`, and updating `cannux-live`.
 
 **Building.** The **Build package** workflow builds the `.deb` on every push, checks it with `lintian`, and keeps it as an artifact for 30 days. `cannux-live` uses that artifact for test images. These are unsigned test builds: packages for the Cannux archive are signed on Cannux infrastructure, never on GitHub.
 
@@ -65,7 +65,7 @@ Les modifications sont réduites au minimum et suivies par rapport à la version
 
 Deux branches séparent le travail de Debian et les changements de Cannux : `debian/trixie` contient la source `base-files` de Debian **telle que publiée**, et `main` contient cette source plus les changements de Cannux, chacun dans sa propre validation.
 
-**Importer une version de Debian :** lancez **Actions → Import Debian source → Run workflow**. Le flux télécharge la source depuis l'archive de Debian et la vérifie deux fois (fichier Release signé de Debian, puis signature de l'expéditeur avec `dscverify`), la valide dans `debian/trixie` et ouvre une demande de tirage vers `main`. Fusionnez-la avec une **validation de fusion** (merge commit).
+**Importer une version de Debian :** chaque lundi, le flux **Import Debian source** vérifie si Debian a publié un `base-files` plus récent pour trixie et l'importe le cas échéant. On peut aussi le lancer à la main depuis **Actions → Import Debian source → Run workflow**. Le flux télécharge la source depuis l'archive de Debian et la vérifie deux fois (fichier Release signé de Debian, puis signature de l'expéditeur avec `dscverify`), la valide dans `debian/trixie` et ouvre une demande de tirage vers `main`. Fusionnez-la avec une **validation de fusion** (merge commit).
 
 **Compilation :** le flux **Build package** compile le `.deb` à chaque envoi, le vérifie avec `lintian` et le conserve 30 jours comme artefact. Ce sont des paquets de test non signés.
 

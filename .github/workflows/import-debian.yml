@@ -1,7 +1,9 @@
 # Imports Debian's base-files source into the debian/trixie branch and opens a pull request to main.
 #
-# Run it by hand (Actions → Import Debian source → Run workflow) when Debian releases a new
-# base-files, usually with each Debian point release. The source is downloaded from Debian's archive,
+# It runs every Monday and imports only when Debian has published a newer base-files for trixie,
+# usually with a Debian point release; quiet weeks end after a quick version check. It can also be
+# run by hand (Actions → Import Debian source → Run workflow), for example to import a specific
+# version. The source is downloaded from Debian's archive,
 # checked twice (apt checks it against Debian's signed Release file, and dscverify checks the
 # maintainer's signature on the .dsc), then committed through GitHub's API so the commit is
 # signed by GitHub. A maintainer reviews the pull request and merges it into main.
@@ -11,6 +13,8 @@
 name: Import Debian source
 
 on:
+  schedule:
+    - cron: "23 7 * * 1"
   workflow_dispatch:
     inputs:
       version:
@@ -47,7 +51,35 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: Check for a newer Debian version
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          # A version asked for by hand is always imported.
+          if [ -n "$VERSION" ]; then echo "import=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Newest base-files source in the configured trixie suites.
+          latest=""
+          for v in $(apt-cache showsrc "$PACKAGE" | sed -n 's/^Version: //p'); do
+            if [ -z "$latest" ] || dpkg --compare-versions "$v" gt "$latest"; then latest=$v; fi
+          done
+          [ -n "$latest" ] || { echo "error: no $PACKAGE source found in Debian $SUITE" >&2; exit 1; }
+          imported=""
+          if git fetch -q --depth 1 origin "debian/$SUITE" 2>/dev/null; then
+            git show FETCH_HEAD:debian/changelog > "$RUNNER_TEMP/changelog"
+            imported=$(dpkg-parsechangelog -l "$RUNNER_TEMP/changelog" -S Version)
+          fi
+          echo "Debian $SUITE has $PACKAGE $latest; debian/$SUITE has ${imported:-nothing yet}."
+          if [ -n "$imported" ] && ! dpkg --compare-versions "$latest" gt "$imported"; then
+            echo "Nothing new to import."
+            echo "import=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "import=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download and verify the Debian source
+        if: steps.check.outputs.import == 'true'
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -82,6 +114,7 @@ jobs:
           cat "$RUNNER_TEMP/message.txt"
 
       - name: Write the pull request description
+        if: steps.check.outputs.import == 'true'
         run: |
           {
             cat "$RUNNER_TEMP/message.txt"
@@ -94,9 +127,16 @@ jobs:
             echo
             echo "GitHub doesn't start checks on pull requests opened by a workflow. To run them,"
             echo "**close and reopen** this pull request."
+            echo
+            echo "**Before merging:** if GitHub reports a conflict in \`etc/os-release\` (Debian changed \`DEBIAN_VERSION_FULL\`), use **Resolve conflicts**: keep the Cannux lines and take Debian's new \`DEBIAN_VERSION_FULL\`."
+            echo
+            echo "**After merging:**"
+            echo "- [ ] Add a \`debian/changelog\` entry for **${VERSION}cannux1**, so the Cannux package stays newer than Debian's."
+            echo "- [ ] Update the \`base-files\` commit in cannux-live's \`packages/sources\`."
           } > "$RUNNER_TEMP/pr-body.md"
 
       - name: Commit to debian/${{ env.SUITE }} and open a pull request
+        if: steps.check.outputs.import == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
