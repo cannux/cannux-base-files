@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: in progress.** The import and build workflows are in place. The Cannux identity changes come next.
+> **Status: in use.** The import and build workflows are in place. The Cannux identity changes come next.
 
 ## What it is
 
@@ -53,7 +53,7 @@ Same terms as Debian's `base-files` package, as set out in its `debian/copyright
 
 **cannux-base-files** : Le paquet base-files de Debian recompilé avec l'identité de Cannux : os-release, issue et informations de version.
 
-> **État : en cours.** Les flux d'importation et de compilation sont en place. Les changements d'identité de Cannux viennent ensuite.
+> **État : en usage.** Les flux d'importation et de compilation sont en place. Les changements d'identité de Cannux viennent ensuite.
 
 #### Description
 
