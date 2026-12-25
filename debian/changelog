@@ -1,3 +1,10 @@
+base-files (13.8+deb13u8cannux2) juniper; urgency=medium
+
+  * Show the CANNUX banner from cannux-artwork (ascii/banner.txt) above the
+    login prompt in /etc/issue.
+
+ -- Cannux maintainers <maintainers@cannux.ca>  Fri, 25 Dec 2026 18:30:00 -0500
+
 base-files (13.8+deb13u8cannux1) juniper; urgency=medium
 
   * Cannux: rebuild Debian's base-files 13.8+deb13u8 as a Debian derivative.
